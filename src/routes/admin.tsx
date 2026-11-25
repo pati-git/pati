@@ -24,6 +24,9 @@ import {
   isLocalAdminAuthenticated,
   verifyLocalAdminPassword,
   logoutLocalAdmin,
+  getAdminAuthToken,
+  setAdminAuthSession,
+  AUTHORIZED_HASHES,
 } from "@/lib/adminAuth";
 import {
   PremiumConfirmModal,
@@ -177,6 +180,7 @@ function AdminPage() {
         // Fallback sécurisé : si c'est l'email officiel de Patricia, autoriser l'accès
         if (session.user.email === "patricialdagan729@gmail.com") {
           setIsAdmin(true);
+          setAdminAuthSession(AUTHORIZED_HASHES[0] || "");
         } else {
           setIsAdmin(false);
         }
@@ -247,6 +251,7 @@ function Login({ onLoggedIn }: { onLoggedIn: () => void }) {
         new Promise<any>((_, reject) => setTimeout(() => reject(new Error("timeout")), 1000)),
       ]);
       if (result?.data?.session) {
+        setAdminAuthSession(AUTHORIZED_HASHES[0] || "");
         setBusy(false);
         onLoggedIn();
         return;
@@ -403,7 +408,9 @@ function Dashboard({ email, onLogout }: { email: string; onLogout?: () => void }
       old.map((item) => (item.id === p.id ? updated : item))
     );
 
-    toggleProductAvailabilityServerFn({ data: { id: p.id, available: nextVal } }).catch(() => {});
+    toggleProductAvailabilityServerFn({
+      data: { id: p.id, available: nextVal, authToken: getAdminAuthToken() ?? undefined },
+    }).catch(() => {});
     refresh();
   };
 
@@ -416,7 +423,9 @@ function Dashboard({ email, onLogout }: { email: string; onLogout?: () => void }
       old.map((item) => (item.id === p.id ? updated : item))
     );
 
-    toggleProductFeaturedServerFn({ data: { id: p.id, featured: nextVal } }).catch(() => {});
+    toggleProductFeaturedServerFn({
+      data: { id: p.id, featured: nextVal, authToken: getAdminAuthToken() ?? undefined },
+    }).catch(() => {});
     refresh();
   };
 
@@ -438,7 +447,9 @@ function Dashboard({ email, onLogout }: { email: string; onLogout?: () => void }
     );
 
     // Synchronisation sur le serveur (pour tous les visiteurs)
-    deleteProductServerFn({ data: { id: p.id } }).catch(() => {});
+    deleteProductServerFn({
+      data: { id: p.id, authToken: getAdminAuthToken() ?? undefined },
+    }).catch(() => {});
 
     // Synchronisation distante secondaire
     Promise.race([
@@ -458,7 +469,9 @@ function Dashboard({ email, onLogout }: { email: string; onLogout?: () => void }
     );
 
     // Synchronisation sur le serveur (pour tous les visiteurs)
-    deleteCategoryServerFn({ data: { id: c.id } }).catch(() => {});
+    deleteCategoryServerFn({
+      data: { id: c.id, authToken: getAdminAuthToken() ?? undefined },
+    }).catch(() => {});
 
     Promise.race([
       supabase.from("categories").delete().eq("id", c.id),
@@ -478,7 +491,9 @@ function Dashboard({ email, onLogout }: { email: string; onLogout?: () => void }
     );
 
     // Synchronisation sur le serveur (pour tous les visiteurs)
-    saveCategoryServerFn({ data: { category: updated } }).catch(() => {});
+    saveCategoryServerFn({
+      data: { category: updated, authToken: getAdminAuthToken() ?? undefined },
+    }).catch(() => {});
 
     Promise.race([
       supabase.from("categories").update({ name: newName }).eq("id", c.id),
@@ -1062,6 +1077,7 @@ function ProductForm({ draft, cats, onClose, onSaved }: { draft: Draft; cats: Ca
         data: {
           fileName: cleanFileName,
           base64Data: dataUrl,
+          authToken: getAdminAuthToken() ?? undefined,
         },
       });
 
@@ -1115,7 +1131,9 @@ function ProductForm({ draft, cats, onClose, onSaved }: { draft: Draft; cats: Ca
     saveLocalStoredProduct(productItem);
 
     // 2. Synchronisation sur le serveur (pour tous les clients de la boutique)
-    saveProductServerFn({ data: { product: productItem } }).catch(() => {});
+    saveProductServerFn({
+      data: { product: productItem, authToken: getAdminAuthToken() ?? undefined },
+    }).catch(() => {});
 
     // 3. Mise à jour instantanée du cache React Query (disponibilité immédiate à l'écran)
     qc.setQueryData<Product[]>(["products"], (old = []) => {
@@ -1426,7 +1444,9 @@ function CategoryManager({
     saveLocalStoredCategory(catItem);
 
     // Synchronisation sur le serveur (pour tous les visiteurs)
-    saveCategoryServerFn({ data: { category: catItem } }).catch(() => {});
+    saveCategoryServerFn({
+      data: { category: catItem, authToken: getAdminAuthToken() ?? undefined },
+    }).catch(() => {});
 
     // Mise à jour instantanée du cache React Query
     qc.setQueryData<Category[]>(["categories"], (old = []) => [...old, catItem]);

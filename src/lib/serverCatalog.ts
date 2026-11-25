@@ -5,6 +5,14 @@ import type { Product, Category } from "./site";
 import { defaultProducts, defaultCategories } from "./defaultData";
 import catalogSeed from "@/data/catalog.json";
 import { query } from "./mysql";
+import {
+  assertAdminAuthorized,
+  sanitizeString,
+  validatePrice,
+  validateSafeId,
+  validateSafeImageUrl,
+  validateSafeSlug,
+} from "./security";
 
 export interface CatalogStore {
   categories: Category[];
@@ -126,10 +134,33 @@ export const saveProductServerFn = createServerFn({ method: "POST" })
     if (!input || typeof input !== "object" || !("product" in input)) {
       throw new Error("Produit invalide.");
     }
-    return input as { product: Product };
+    return input as { product: Product; authToken?: string };
   })
   .handler(async ({ data }) => {
-    const product = data.product;
+    // Vérification de sécurité administrateur
+    assertAdminAuthorized(data.authToken);
+
+    const raw = data.product;
+    const cleanId = validateSafeId(raw.id);
+    const cleanName = sanitizeString(raw.name, 150);
+    if (!cleanName) {
+      throw new Error("Le nom du produit est obligatoire.");
+    }
+    const cleanDescription = raw.description ? sanitizeString(raw.description, 3000) : null;
+    const cleanPrice = validatePrice(raw.price);
+    const cleanCategoryId = raw.category_id ? validateSafeId(raw.category_id) : null;
+    const cleanImageUrl = validateSafeImageUrl(raw.image_url);
+
+    const product: Product = {
+      id: cleanId,
+      name: cleanName,
+      description: cleanDescription,
+      price: cleanPrice,
+      category_id: cleanCategoryId,
+      image_url: cleanImageUrl,
+      featured: Boolean(raw.featured),
+      available: Boolean(raw.available),
+    };
 
     // 1. Persistance universelle dans TiDB Cloud (accessible par tous les terminaux)
     try {
@@ -148,10 +179,10 @@ export const saveProductServerFn = createServerFn({ method: "POST" })
         [
           product.id,
           product.name,
-          product.description || null,
-          product.price != null ? product.price : null,
-          product.category_id || null,
-          product.image_url || null,
+          product.description,
+          product.price,
+          product.category_id,
+          product.image_url,
           product.featured ? 1 : 0,
           product.available ? 1 : 0,
         ]
@@ -190,14 +221,17 @@ export const toggleProductAvailabilityServerFn = createServerFn({ method: "POST"
     if (!input || typeof input !== "object" || !("id" in input)) {
       throw new Error("Identifiant manquant.");
     }
-    return input as { id: string; available?: boolean };
+    return input as { id: string; available?: boolean; authToken?: string };
   })
   .handler(async ({ data }) => {
+    assertAdminAuthorized(data.authToken);
+    const safeId = validateSafeId(data.id);
+
     const store = await readCatalogFromStorage();
     let nextAvailable = typeof data.available === "boolean" ? data.available : true;
 
     const list = store.products.map((p) => {
-      if (p.id === data.id) {
+      if (p.id === safeId) {
         nextAvailable = typeof data.available === "boolean" ? data.available : !p.available;
         return {
           ...p,
@@ -211,7 +245,7 @@ export const toggleProductAvailabilityServerFn = createServerFn({ method: "POST"
     try {
       await query("UPDATE pati_produits SET available = ?, updated_at = NOW() WHERE id = ?", [
         nextAvailable ? 1 : 0,
-        data.id,
+        safeId,
       ]);
     } catch (dbErr) {
       console.error("[toggleProductAvailabilityServerFn] Erreur TiDB Cloud :", dbErr);
@@ -231,14 +265,17 @@ export const toggleProductFeaturedServerFn = createServerFn({ method: "POST" })
     if (!input || typeof input !== "object" || !("id" in input)) {
       throw new Error("Identifiant manquant.");
     }
-    return input as { id: string; featured?: boolean };
+    return input as { id: string; featured?: boolean; authToken?: string };
   })
   .handler(async ({ data }) => {
+    assertAdminAuthorized(data.authToken);
+    const safeId = validateSafeId(data.id);
+
     const store = await readCatalogFromStorage();
     let nextFeatured = typeof data.featured === "boolean" ? data.featured : false;
 
     const list = store.products.map((p) => {
-      if (p.id === data.id) {
+      if (p.id === safeId) {
         nextFeatured = typeof data.featured === "boolean" ? data.featured : !p.featured;
         return {
           ...p,
@@ -252,7 +289,7 @@ export const toggleProductFeaturedServerFn = createServerFn({ method: "POST" })
     try {
       await query("UPDATE pati_produits SET featured = ?, updated_at = NOW() WHERE id = ?", [
         nextFeatured ? 1 : 0,
-        data.id,
+        safeId,
       ]);
     } catch (dbErr) {
       console.error("[toggleProductFeaturedServerFn] Erreur TiDB Cloud :", dbErr);
@@ -272,23 +309,24 @@ export const deleteProductServerFn = createServerFn({ method: "POST" })
     if (!input || typeof input !== "object" || !("id" in input)) {
       throw new Error("Identifiant manquant.");
     }
-    return input as { id: string };
+    return input as { id: string; authToken?: string };
   })
   .handler(async ({ data }) => {
-    const id = data.id;
+    assertAdminAuthorized(data.authToken);
+    const safeId = validateSafeId(data.id);
 
     // Suppression dans TiDB Cloud
     try {
-      await query("DELETE FROM pati_produits WHERE id = ?", [id]);
+      await query("DELETE FROM pati_produits WHERE id = ?", [safeId]);
     } catch (dbErr) {
       console.error("[deleteProductServerFn] Erreur TiDB Cloud :", dbErr);
     }
 
     const store = await readCatalogFromStorage();
     const deletedIds = new Set(store.deletedProductIds || []);
-    deletedIds.add(id);
+    deletedIds.add(safeId);
 
-    const list = store.products.filter((p) => p.id !== id);
+    const list = store.products.filter((p) => p.id !== safeId);
 
     const updatedStore: CatalogStore = {
       ...store,
@@ -305,10 +343,33 @@ export const saveCategoryServerFn = createServerFn({ method: "POST" })
     if (!input || typeof input !== "object" || !("category" in input)) {
       throw new Error("Catégorie invalide.");
     }
-    return input as { category: Category };
+    return input as { category: Category; authToken?: string };
   })
   .handler(async ({ data }) => {
-    const category = data.category;
+    assertAdminAuthorized(data.authToken);
+
+    const raw = data.category;
+    const cleanId = validateSafeId(raw.id);
+    const cleanName = sanitizeString(raw.name, 100);
+    if (!cleanName) {
+      throw new Error("Le nom de la catégorie est obligatoire.");
+    }
+    const cleanSlug = validateSafeSlug(raw.slug, cleanId);
+    const cleanDescription = raw.description ? sanitizeString(raw.description, 1000) : null;
+    const cleanPosition =
+      raw.position != null && Number.isFinite(Number(raw.position))
+        ? Math.max(0, Math.min(10000, Math.round(Number(raw.position))))
+        : 1;
+    const cleanImageUrl = validateSafeImageUrl(raw.image_url);
+
+    const category: Category = {
+      id: cleanId,
+      name: cleanName,
+      slug: cleanSlug,
+      description: cleanDescription,
+      position: cleanPosition,
+      image_url: cleanImageUrl,
+    };
 
     // Persistance dans TiDB Cloud
     try {
@@ -325,10 +386,10 @@ export const saveCategoryServerFn = createServerFn({ method: "POST" })
         [
           category.id,
           category.name,
-          category.slug || null,
-          category.description || null,
-          category.position || 1,
-          category.image_url || null,
+          category.slug,
+          category.description,
+          category.position,
+          category.image_url,
         ]
       );
     } catch (dbErr) {
@@ -362,23 +423,24 @@ export const deleteCategoryServerFn = createServerFn({ method: "POST" })
     if (!input || typeof input !== "object" || !("id" in input)) {
       throw new Error("Identifiant manquant.");
     }
-    return input as { id: string };
+    return input as { id: string; authToken?: string };
   })
   .handler(async ({ data }) => {
-    const id = data.id;
+    assertAdminAuthorized(data.authToken);
+    const safeId = validateSafeId(data.id);
 
     // Suppression dans TiDB Cloud
     try {
-      await query("DELETE FROM pati_categories WHERE id = ?", [id]);
+      await query("DELETE FROM pati_categories WHERE id = ?", [safeId]);
     } catch (dbErr) {
       console.error("[deleteCategoryServerFn] Erreur TiDB Cloud :", dbErr);
     }
 
     const store = await readCatalogFromStorage();
     const deletedIds = new Set(store.deletedCategoryIds || []);
-    deletedIds.add(id);
+    deletedIds.add(safeId);
 
-    const list = store.categories.filter((c) => c.id !== id);
+    const list = store.categories.filter((c) => c.id !== safeId);
 
     const updatedStore: CatalogStore = {
       ...store,
@@ -389,4 +451,3 @@ export const deleteCategoryServerFn = createServerFn({ method: "POST" })
     await persistCatalogToStorage(updatedStore);
     return updatedStore;
   });
-
