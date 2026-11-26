@@ -2,10 +2,19 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { productQuery, categoriesQuery, productsQuery } from "@/lib/queries";
-import { formatPrice, buildWhatsAppProductUrl, type Product } from "@/lib/site";
+import { formatPrice, buildWhatsAppProductUrl } from "@/lib/site";
 import { WhatsAppIcon } from "@/components/SiteChrome";
 import { useWhatsApp } from "@/lib/whatsappContext";
 import { ProductCard } from "@/components/ProductCard";
+import {
+  SITE_NAME,
+  buildBreadcrumbJsonLd,
+  buildCanonicalUrl,
+  buildProductJsonLd,
+  serializeJsonLd,
+  toAbsoluteSeoImageUrl,
+  truncateMeta,
+} from "@/lib/seo";
 import {
   ArrowLeft,
   Maximize2,
@@ -14,7 +23,6 @@ import {
   ShieldCheck,
   Heart,
   Truck,
-  CheckCircle2,
   Info,
 } from "lucide-react";
 
@@ -24,24 +32,79 @@ export const Route = createFileRoute("/produit/$id")({
     if (!product) {
       throw notFound();
     }
-    await Promise.all([
+    const [categories] = await Promise.all([
       context.queryClient.ensureQueryData(categoriesQuery),
       context.queryClient.ensureQueryData(productsQuery),
     ]);
-    return { product };
+    const category = categories.find((c) => c.id === product.category_id);
+    return { product, category };
   },
   head: ({ loaderData }) => {
     const p = loaderData?.product;
-    const title = p ? `${p.name} — Crochet by Pati` : "Détail de la création — Crochet by Pati";
-    const desc = p?.description ?? "Création crochet faite main avec passion par Pati.";
+    const category = loaderData?.category;
+    const title = p
+      ? `${p.name} — ${category ? `${category.name} au crochet` : "Crochet fait main"} | ${SITE_NAME}`
+      : `Détail de la création — ${SITE_NAME}`;
+    const priceSuffix = p?.price != null ? ` (${formatPrice(p.price)})` : "";
+    const desc = truncateMeta(
+      p?.description
+        ? `${p.description} — Fait main à Calavi, Bénin${priceSuffix}. Commande sur WhatsApp.`
+        : `${p?.name ?? "Création"} au crochet fait main avec passion par ${SITE_NAME} à Abomey-Calavi, Bénin${priceSuffix}. Personnalisable sur WhatsApp.`
+    );
+    const canonical = p
+      ? buildCanonicalUrl(`/produit/${encodeURIComponent(p.id)}`)
+      : buildCanonicalUrl("/boutique");
+    const ogImage = toAbsoluteSeoImageUrl(p?.image_url, p?.id);
+
+    const breadcrumbs = [
+      { name: "Accueil", path: "/" },
+      { name: "Boutique", path: "/boutique" },
+      ...(category
+        ? [{ name: category.name, path: `/boutique?c=${encodeURIComponent(category.slug)}` }]
+        : []),
+      ...(p ? [{ name: p.name, path: `/produit/${encodeURIComponent(p.id)}` }] : []),
+    ];
+
+    const scripts = [
+      {
+        type: "application/ld+json",
+        children: serializeJsonLd(buildBreadcrumbJsonLd(breadcrumbs)),
+      },
+      ...(p
+        ? [
+            {
+              type: "application/ld+json",
+              children: serializeJsonLd(buildProductJsonLd(p, category)),
+            },
+          ]
+        : []),
+    ];
+
     return {
       meta: [
         { title },
         { name: "description", content: desc },
+        { property: "og:type", content: "product" },
+        { property: "og:url", content: canonical },
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
-        ...(p?.image_url ? [{ property: "og:image", content: p.image_url }] : []),
+        { property: "og:image", content: ogImage },
+        {
+          property: "og:image:alt",
+          content: p ? `${p.name} — création au crochet fait main par ${SITE_NAME}` : SITE_NAME,
+        },
+        ...(p?.price != null
+          ? [
+              { property: "product:price:amount", content: String(p.price) },
+              { property: "product:price:currency", content: "XOF" },
+            ]
+          : []),
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: desc },
+        { name: "twitter:image", content: ogImage },
       ],
+      links: [{ rel: "canonical", href: canonical }],
+      scripts,
     };
   },
   component: ProductDetailPage,
@@ -110,33 +173,47 @@ function ProductDetailPage() {
           <span>Retour à la boutique</span>
         </Link>
 
-        {/* Fil d'Ariane */}
-        <nav className="hidden text-xs text-muted-foreground sm:flex items-center gap-1.5">
-          <Link to="/" className="hover:text-foreground">Accueil</Link>
-          <span>/</span>
-          <Link to="/boutique" className="hover:text-foreground">Boutique</Link>
-          {category && (
-            <>
-              <span>/</span>
-              <Link to="/boutique" search={{ c: category.slug }} className="hover:text-foreground">
-                {category.name}
-              </Link>
-            </>
-          )}
-          <span>/</span>
-          <span className="text-foreground font-medium truncate max-w-[200px]">{product.name}</span>
+        {/* Fil d'Ariane sémantique */}
+        <nav aria-label="Fil d'Ariane" className="hidden text-xs text-muted-foreground sm:block">
+          <ol className="flex items-center gap-1.5">
+            <li>
+              <Link to="/" className="hover:text-foreground">Accueil</Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li>
+              <Link to="/boutique" className="hover:text-foreground">Boutique</Link>
+            </li>
+            {category && (
+              <>
+                <li aria-hidden="true">/</li>
+                <li>
+                  <Link to="/boutique" search={{ c: category.slug }} className="hover:text-foreground">
+                    {category.name}
+                  </Link>
+                </li>
+              </>
+            )}
+            <li aria-hidden="true">/</li>
+            <li className="text-foreground font-medium truncate max-w-[200px]" aria-current="page">
+              {product.name}
+            </li>
+          </ol>
         </nav>
       </div>
 
       {/* Grille principale du produit */}
-      <div className="grid gap-12 lg:grid-cols-2 lg:gap-16 items-start">
+      <article className="grid gap-12 lg:grid-cols-2 lg:gap-16 items-start">
         {/* Colonne visuelle : Image agrandie avec zoom & Lightbox */}
         <div className="relative group">
           <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl border border-border/80 bg-muted shadow-soft">
             {product.image_url ? (
               <img
                 src={product.image_url}
-                alt={product.name}
+                alt={`${product.name} — création au crochet fait main par Crochet by Pati`}
+                width={800}
+                height={1000}
+                loading="eager"
+                fetchPriority="high"
                 decoding="async"
                 onError={(e) => {
                   const target = e.currentTarget;
@@ -184,14 +261,14 @@ function ProductDetailPage() {
                 className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-card/90 px-3.5 py-2 text-xs font-medium text-foreground backdrop-blur-md shadow-md transition hover:bg-cocoa hover:text-white"
                 title="Agrandir la photo du produit"
               >
-                <Maximize2 className="h-3.5 w-3.5" />
+                <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Agrandir</span>
               </button>
             )}
           </div>
 
           <p className="mt-3 text-center text-xs text-muted-foreground flex items-center justify-center gap-1.5">
-            <Info className="h-3.5 w-3.5 text-primary" />
+            <Info className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             Cliquez sur l'image pour l'afficher en très haute résolution.
           </p>
         </div>
@@ -237,7 +314,7 @@ function ProductDetailPage() {
             <a
               href={whatsappDirectUrl}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="flex w-full items-center justify-center gap-3 rounded-full bg-cocoa py-4 px-6 text-sm sm:text-base font-semibold text-primary-foreground shadow-soft transition hover:bg-primary hover:scale-[1.01] active:scale-95"
             >
               <WhatsAppIcon className="h-6 w-6 text-primary-foreground" />
@@ -254,7 +331,7 @@ function ProductDetailPage() {
               }
               className="flex w-full items-center justify-center gap-2 rounded-full border border-cocoa bg-card/80 py-3.5 px-6 text-xs sm:text-sm font-medium text-cocoa transition hover:bg-cocoa hover:text-primary-foreground cursor-pointer"
             >
-              <Sparkles className="h-4 w-4 text-cocoa" />
+              <Sparkles className="h-4 w-4 text-cocoa" aria-hidden="true" />
               <span>Personnaliser cette pièce (couleur, taille, mesures)</span>
             </button>
 
@@ -266,7 +343,7 @@ function ProductDetailPage() {
           {/* Tableau / Fiche détaillée des Caractéristiques */}
           <div className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4">
             <h2 className="text-xl font-display border-b border-border pb-3 flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-primary" />
+              <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
               <span>Caractéristiques & Savoir-faire</span>
             </h2>
 
@@ -294,7 +371,7 @@ function ProductDetailPage() {
                   Origine & Confection
                 </dt>
                 <dd className="mt-1 font-medium text-foreground">
-                  Atelier Pati · Calavi, Bénin 🇧🇯
+                  Atelier Pati · Abomey-Calavi, Bénin 🇧🇯
                 </dd>
               </div>
 
@@ -332,27 +409,30 @@ function ProductDetailPage() {
           {/* Garanties artisanales */}
           <div className="grid grid-cols-3 gap-3 pt-2">
             <div className="flex flex-col items-center text-center p-3 rounded-xl bg-secondary/40 border border-border/60">
-              <Heart className="h-5 w-5 text-primary mb-1.5" />
+              <Heart className="h-5 w-5 text-primary mb-1.5" aria-hidden="true" />
               <span className="text-[11px] font-medium">Pièce unique</span>
               <span className="text-[9px] text-muted-foreground">Tricotée avec soin</span>
             </div>
             <div className="flex flex-col items-center text-center p-3 rounded-xl bg-secondary/40 border border-border/60">
-              <ShieldCheck className="h-5 w-5 text-primary mb-1.5" />
+              <ShieldCheck className="h-5 w-5 text-primary mb-1.5" aria-hidden="true" />
               <span className="text-[11px] font-medium">Fil résistant</span>
               <span className="text-[9px] text-muted-foreground">Doux au toucher</span>
             </div>
             <div className="flex flex-col items-center text-center p-3 rounded-xl bg-secondary/40 border border-border/60">
-              <Truck className="h-5 w-5 text-primary mb-1.5" />
+              <Truck className="h-5 w-5 text-primary mb-1.5" aria-hidden="true" />
               <span className="text-[11px] font-medium">Livraison rapide</span>
               <span className="text-[9px] text-muted-foreground">Calavi & partout</span>
             </div>
           </div>
         </div>
-      </div>
+      </article>
 
       {/* Lightbox / Modal d'agrandissement en plein écran */}
       {isLightboxOpen && product.image_url && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Photo agrandie de ${product.name}`}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-fade-up"
           onClick={() => setIsLightboxOpen(false)}
         >
@@ -370,7 +450,7 @@ function ProductDetailPage() {
             </button>
             <img
               src={product.image_url}
-              alt={product.name}
+              alt={`${product.name} — vue haute résolution Crochet by Pati`}
               decoding="async"
               onError={(e) => {
                 const target = e.currentTarget;
@@ -395,11 +475,11 @@ function ProductDetailPage() {
 
       {/* Suggestions : Vous aimerez aussi */}
       {fallbackRelated.length > 0 && (
-        <section className="mt-24 border-t border-border pt-16">
+        <section aria-labelledby="related-heading" className="mt-24 border-t border-border pt-16">
           <div className="flex items-end justify-between mb-8">
             <div>
               <p className="eyebrow">Découvrir d'autres pièces</p>
-              <h2 className="text-3xl font-display mt-1">Vous aimerez aussi</h2>
+              <h2 id="related-heading" className="text-3xl font-display mt-1">Vous aimerez aussi</h2>
             </div>
             <Link to="/boutique" className="text-xs sm:text-sm font-medium hover:text-primary underline-offset-4 hover:underline">
               Voir toute la boutique →

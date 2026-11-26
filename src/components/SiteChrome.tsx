@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import logoImg from "@/assets/logo.jpg";
 import { WHATSAPP_URL, TIKTOK_URL, INSTAGRAM_URL, PHONE, formatPrice, type Product } from "@/lib/site";
 import { useWhatsApp, type InquiryType } from "@/lib/whatsappContext";
-import { productsQuery } from "@/lib/queries";
+import { productsQuery, categoriesQuery } from "@/lib/queries";
+import { defaultCategories } from "@/lib/defaultData";
 import { X, Sparkles, MessageCircle, Send, ShoppingBag } from "lucide-react";
 
 export function WhatsAppIcon({ className = "h-6 w-6" }: { className?: string }) {
@@ -41,7 +42,9 @@ export function Header() {
             <div className="shrink-0">
               <img
                 src={logoImg}
-                alt="Crochet by Pati"
+                alt="Logo Crochet by Pati — Artisanat crochet fait main"
+                width={96}
+                height={96}
                 className="h-16 w-16 sm:h-20 sm:w-20 md:h-24 md:w-24 rounded-full object-cover shadow-md ring-2 sm:ring-4 ring-primary/25 transition duration-300 group-hover:scale-105 group-hover:ring-primary/50"
               />
             </div>
@@ -62,7 +65,7 @@ export function Header() {
         </div>
 
         {/* Navigation Responsive (Mobile, Tablette, Desktop) */}
-        <nav className="flex items-center gap-3 sm:gap-6 md:gap-8 text-sm tracking-wide shrink-0">
+        <nav aria-label="Navigation principale" className="flex items-center gap-3 sm:gap-6 md:gap-8 text-sm tracking-wide shrink-0">
           <Link
             to="/"
             activeOptions={{ exact: true }}
@@ -86,35 +89,74 @@ export function Header() {
 }
 
 export function Footer() {
+  const { data: footerCats } = useQuery(categoriesQuery);
+  const categories = footerCats && footerCats.length > 0 ? footerCats : defaultCategories;
+
   return (
     <footer className="mt-24 border-t border-border bg-secondary/40">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 md:grid-cols-3">
-        <div className="flex items-center gap-4">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex items-start gap-4">
           <img
             src={logoImg}
-            alt="Crochet by Pati"
-            className="h-20 w-20 rounded-full object-cover ring-2 ring-primary/20 shadow-soft"
+            alt="Logo Crochet by Pati"
+            width={80}
+            height={80}
+            className="h-20 w-20 shrink-0 rounded-full object-cover ring-2 ring-primary/20 shadow-soft"
             loading="lazy"
+            decoding="async"
           />
           <div>
             <p className="font-display text-xl">Crochet by Pati</p>
             <p className="font-script text-2xl text-primary">Fait main avec passion</p>
+            <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
+              Atelier artisanal de créations au crochet pour femme, homme et bébé.
+            </p>
           </div>
         </div>
+
+        <nav aria-label="Collections de la boutique" className="text-sm text-muted-foreground">
+          <p className="eyebrow mb-3">Collections</p>
+          <ul className="space-y-1.5 text-xs">
+            <li>
+              <Link to="/boutique" className="hover:text-primary transition-colors">
+                Toutes les créations
+              </Link>
+            </li>
+            {categories.slice(0, 6).map((cat) => (
+              <li key={cat.id}>
+                <Link
+                  to="/boutique"
+                  search={{ c: cat.slug }}
+                  className="hover:text-primary transition-colors"
+                >
+                  {cat.name} au crochet
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
         <div className="text-sm text-muted-foreground">
           <p className="eyebrow mb-3">Atelier & Commandes</p>
-          <p className="font-medium text-foreground">{PHONE}</p>
-          <p className="font-medium text-foreground">Calavi, Bénin</p>
-          <p className="mt-1 text-xs">Créations artisanales faites main sur mesure & prêtes à porter</p>
+          <p className="font-medium text-foreground">
+            <a href={`tel:${PHONE.replace(/\s+/g, "")}`} className="hover:text-primary transition-colors">
+              {PHONE}
+            </a>
+          </p>
+          <p className="font-medium text-foreground">Abomey-Calavi & Cotonou, Bénin</p>
+          <p className="mt-1.5 text-xs leading-relaxed">
+            Créations artisanales faites main sur-mesure & prêtes à porter. Livraison au Bénin et expédition possible.
+          </p>
         </div>
+
         <div>
           <p className="eyebrow mb-3">Suivez-nous</p>
           <div className="flex gap-3">
             <a
               href={WHATSAPP_URL}
               target="_blank"
-              rel="noreferrer"
-              aria-label="WhatsApp"
+              rel="noopener noreferrer"
+              aria-label="Contacter Crochet by Pati sur WhatsApp"
               className="rounded-full border border-cocoa p-2.5 transition hover:bg-cocoa hover:text-primary-foreground"
               title="WhatsApp"
             >
@@ -123,8 +165,8 @@ export function Footer() {
             <a
               href={INSTAGRAM_URL}
               target="_blank"
-              rel="noreferrer"
-              aria-label="Instagram"
+              rel="noopener noreferrer"
+              aria-label="Suivre Crochet by Pati sur Instagram"
               className="rounded-full border border-cocoa p-2.5 transition hover:bg-cocoa hover:text-primary-foreground"
               title="Instagram"
             >
@@ -133,8 +175,8 @@ export function Footer() {
             <a
               href={TIKTOK_URL}
               target="_blank"
-              rel="noreferrer"
-              aria-label="TikTok"
+              rel="noopener noreferrer"
+              aria-label="Suivre Crochet by Pati sur TikTok"
               className="rounded-full border border-cocoa p-2.5 transition hover:bg-cocoa hover:text-primary-foreground"
               title="TikTok"
             >
@@ -144,8 +186,8 @@ export function Footer() {
         </div>
       </div>
       <p className="pb-10 sm:pb-6 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} Crochet by Pati · Tous droits réservés ·{" "}
-        <Link to="/admin" className="hover:text-primary underline sm:no-underline">
+        © {new Date().getFullYear()} Crochet by Pati (Pati'DAGAN) · Tous droits réservés ·{" "}
+        <Link to="/admin" rel="nofollow" className="hover:text-primary underline sm:no-underline">
           Espace admin
         </Link>
       </p>
@@ -329,7 +371,7 @@ export function WhatsAppFloat() {
               <a
                 href={whatsappUrl}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-cocoa py-3 px-4 text-xs font-semibold text-primary-foreground shadow-md transition hover:bg-primary active:scale-95"
               >
                 <WhatsAppIcon className="h-4 w-4" />
@@ -340,7 +382,7 @@ export function WhatsAppFloat() {
                 <a
                   href={WHATSAPP_URL}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="text-[11px] text-muted-foreground hover:text-primary underline transition"
                 >
                   Ou discuter directement sans préremplissage

@@ -18,7 +18,9 @@ export function ProductCard({ p }: { p: Product }) {
           {p.image_url ? (
             <img
               src={p.image_url}
-              alt={p.name}
+              alt={`${p.name} — création au crochet fait main Crochet by Pati`}
+              width={600}
+              height={750}
               loading="lazy"
               decoding="async"
               onError={(e) => {

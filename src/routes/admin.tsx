@@ -67,7 +67,7 @@ export const Route = createFileRoute("/admin")({
       { name: "description", content: "Gestion des produits et catégories de la boutique." },
       { property: "og:title", content: "Espace admin — Crochet by Pati" },
       { property: "og:description", content: "Gestion de la boutique." },
-      { name: "robots", content: "noindex" },
+      { name: "robots", content: "noindex, nofollow, noarchive" },
     ],
   }),
   component: AdminPage,

@@ -3,6 +3,16 @@ import { useSuspenseQuery, useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { categoriesQuery, productsQuery } from "@/lib/queries";
 import { ProductCard } from "@/components/ProductCard";
+import {
+  DEFAULT_OG_IMAGE,
+  SITE_NAME,
+  buildBreadcrumbJsonLd,
+  buildCanonicalUrl,
+  buildCollectionJsonLd,
+  serializeJsonLd,
+  toAbsoluteSeoImageUrl,
+  truncateMeta,
+} from "@/lib/seo";
 import { ArrowLeft, Sparkles } from "lucide-react";
 
 export type BoutiqueSearch = {
@@ -13,16 +23,71 @@ export const Route = createFileRoute("/boutique")({
   validateSearch: (s: Record<string, unknown>): BoutiqueSearch => ({
     c: typeof s["c"] === "string" ? (s["c"] as string) : undefined,
   }),
-  head: () => ({
-    meta: [
-      { title: "Boutique — Crochet by Pati" },
-      { name: "description", content: "Toutes nos créations crochet faites main : vêtements, sacs, accessoires et commandes sur-mesure." },
-      { property: "og:title", content: "Boutique — Crochet by Pati" },
-      { property: "og:description", content: "Découvrez toutes nos pièces crochet faites main avec passion." },
-    ],
-  }),
-  loader: ({ context }) =>
-    Promise.all([context.queryClient.ensureQueryData(categoriesQuery), context.queryClient.ensureQueryData(productsQuery)]),
+  loaderDeps: ({ search: { c } }) => ({ c }),
+  loader: async ({ context, deps }) => {
+    const [categories, products] = await Promise.all([
+      context.queryClient.ensureQueryData(categoriesQuery),
+      context.queryClient.ensureQueryData(productsQuery),
+    ]);
+    const activeCategory = deps.c ? categories.find((x) => x.slug === deps.c) : undefined;
+    const displayedProducts = activeCategory
+      ? products.filter((p) => p.category_id === activeCategory.id)
+      : products;
+    return { activeCategory, displayedProducts };
+  },
+  head: ({ loaderData }) => {
+    const cat = loaderData?.activeCategory;
+    const displayed = loaderData?.displayedProducts ?? [];
+
+    const title = cat
+      ? `${cat.name} au crochet fait main — Boutique ${SITE_NAME}`
+      : `Boutique — Robes, sacs & accessoires au crochet fait main | ${SITE_NAME}`;
+
+    const desc = cat
+      ? truncateMeta(
+          `${cat.description || `Découvrez notre collection ${cat.name} au crochet fait main.`} Confection artisanale par Crochet by Pati à Abomey-Calavi & Cotonou, Bénin.`
+        )
+      : "Parcourez toutes nos créations au crochet fait main : robes, cardigans, sacs cabas, accessoires, layette bébé et pièces sur-mesure à Calavi, Bénin.";
+
+    const canonical = cat
+      ? buildCanonicalUrl(`/boutique?c=${encodeURIComponent(cat.slug)}`)
+      : buildCanonicalUrl("/boutique");
+
+    const ogImage = cat?.image_url
+      ? toAbsoluteSeoImageUrl(cat.image_url)
+      : DEFAULT_OG_IMAGE;
+
+    const breadcrumbs = [
+      { name: "Accueil", path: "/" },
+      { name: "Boutique", path: "/boutique" },
+      ...(cat ? [{ name: cat.name, path: `/boutique?c=${encodeURIComponent(cat.slug)}` }] : []),
+    ];
+
+    return {
+      meta: [
+        { title },
+        { name: "description", content: desc },
+        { property: "og:url", content: canonical },
+        { property: "og:title", content: title },
+        { property: "og:description", content: desc },
+        { property: "og:image", content: ogImage },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: desc },
+        { name: "twitter:image", content: ogImage },
+      ],
+      links: [{ rel: "canonical", href: canonical }],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: serializeJsonLd(buildBreadcrumbJsonLd(breadcrumbs)),
+        },
+        {
+          type: "application/ld+json",
+          children: serializeJsonLd(buildCollectionJsonLd(displayed, cat)),
+        },
+      ],
+    };
+  },
   component: Boutique,
 });
 
@@ -38,13 +103,14 @@ function Boutique() {
     refetchCats();
   }, [refetchProducts, refetchCats]);
 
+  const activeCategory = c ? cats.find((x) => x.slug === c) : undefined;
   const shown = c ? cats.filter((x) => x.slug === c) : cats;
   const uncategorized = products.filter((p) => !p.category_id || !cats.some((x) => x.id === p.category_id));
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 sm:pt-14">
-      {/* Bouton retour vers l'accueil */}
-      <div className="mb-6">
+      {/* Bouton retour vers l'accueil et Fil d'Ariane */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <Link
           to="/"
           className="inline-flex items-center gap-2 rounded-full border border-border bg-card/80 px-4 py-2 text-xs font-medium tracking-wide text-foreground backdrop-blur-sm transition-all hover:bg-cocoa hover:text-primary-foreground hover:border-cocoa shadow-sm group"
@@ -52,21 +118,51 @@ function Boutique() {
           <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-1 text-primary group-hover:text-primary-foreground" />
           <span>Retour à l'accueil</span>
         </Link>
+
+        <nav aria-label="Fil d'Ariane" className="hidden sm:block text-xs text-muted-foreground">
+          <ol className="flex items-center gap-1.5">
+            <li>
+              <Link to="/" className="hover:text-foreground">Accueil</Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li>
+              {activeCategory ? (
+                <Link to="/boutique" search={() => ({} as BoutiqueSearch)} className="hover:text-foreground">
+                  Boutique
+                </Link>
+              ) : (
+                <span className="text-foreground font-medium" aria-current="page">Boutique</span>
+              )}
+            </li>
+            {activeCategory && (
+              <>
+                <li aria-hidden="true">/</li>
+                <li className="text-foreground font-medium" aria-current="page">
+                  {activeCategory.name}
+                </li>
+              </>
+            )}
+          </ol>
+        </nav>
       </div>
 
       <div className="flex flex-col gap-2">
         <p className="eyebrow">La boutique officielle</p>
-        <h1 className="text-4xl sm:text-5xl md:text-6xl font-display">Nos créations artisanales</h1>
+        <h1 className="text-4xl sm:text-5xl md:text-6xl font-display">
+          {activeCategory ? activeCategory.name : "Nos créations artisanales"}
+        </h1>
         <p className="text-sm text-muted-foreground max-w-2xl mt-1">
-          Chaque création est tricotée et crochetée à la main avec amour. Cliquez sur une pièce pour voir ses caractéristiques en détail ou commander directement sur WhatsApp.
+          {activeCategory?.description ||
+            "Chaque création est tricotée et crochetée à la main avec amour à Abomey-Calavi, Bénin. Cliquez sur une pièce pour voir ses caractéristiques en détail ou commander directement sur WhatsApp."}
         </p>
       </div>
 
       {/* Filtres par catégories */}
-      <div className="mt-8 flex flex-wrap gap-2">
+      <nav aria-label="Filtrer par catégorie" className="mt-8 flex flex-wrap gap-2">
         <Link
           to="/boutique"
           search={() => ({} as BoutiqueSearch)}
+          aria-current={!c ? "page" : undefined}
           className={`rounded-full border px-4 py-2 text-xs sm:text-sm font-medium transition ${
             !c ? "bg-cocoa text-primary-foreground border-cocoa shadow-sm" : "border-border bg-card hover:bg-secondary/70 text-foreground"
           }`}
@@ -80,6 +176,7 @@ function Boutique() {
               key={x.id}
               to="/boutique"
               search={{ c: x.slug }}
+              aria-current={c === x.slug ? "page" : undefined}
               className={`rounded-full border px-4 py-2 text-xs sm:text-sm font-medium transition ${
                 c === x.slug
                   ? "bg-cocoa text-primary-foreground border-cocoa shadow-sm"
@@ -90,7 +187,7 @@ function Boutique() {
             </Link>
           );
         })}
-      </div>
+      </nav>
 
       {/* Liste des sections de catégories */}
       {shown.map((cat) => {
@@ -98,21 +195,26 @@ function Boutique() {
         const catImage = cat.image_url || items.find((p) => p.image_url)?.image_url;
 
         return (
-          <section key={cat.id} className="mt-14 sm:mt-16">
+          <section key={cat.id} aria-labelledby={`cat-heading-${cat.id}`} className="mt-14 sm:mt-16">
             <div className="flex items-center justify-between border-b border-border pb-3.5 gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 {catImage && (
                   <div className="h-11 w-11 sm:h-13 sm:w-13 shrink-0 rounded-xl overflow-hidden border border-border/80 shadow-xs bg-muted">
                     <img
                       src={catImage}
-                      alt={cat.name}
+                      alt={`${cat.name} au crochet fait main — Crochet by Pati`}
+                      width={52}
+                      height={52}
                       className="h-full w-full object-cover"
                       loading="lazy"
+                      decoding="async"
                     />
                   </div>
                 )}
                 <div className="min-w-0">
-                  <h2 className="text-2xl sm:text-3xl font-display truncate">{cat.name}</h2>
+                  <h2 id={`cat-heading-${cat.id}`} className="text-2xl sm:text-3xl font-display truncate">
+                    {cat.name}
+                  </h2>
                   {cat.description && (
                     <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{cat.description}</p>
                   )}
@@ -124,7 +226,7 @@ function Boutique() {
             </div>
             {items.length === 0 ? (
               <div className="py-12 text-center text-sm text-muted-foreground bg-secondary/20 rounded-2xl mt-6">
-                <Sparkles className="h-6 w-6 text-primary mx-auto mb-2 opacity-60" />
+                <Sparkles className="h-6 w-6 text-primary mx-auto mb-2 opacity-60" aria-hidden="true" />
                 <p>Bientôt de nouvelles créations disponibles dans cette catégorie.</p>
               </div>
             ) : (
@@ -139,8 +241,10 @@ function Boutique() {
       })}
 
       {!c && uncategorized.length > 0 && (
-        <section className="mt-16">
-          <h2 className="border-b border-border pb-3 text-2xl sm:text-3xl font-display">Autres créations</h2>
+        <section aria-labelledby="cat-heading-other" className="mt-16">
+          <h2 id="cat-heading-other" className="border-b border-border pb-3 text-2xl sm:text-3xl font-display">
+            Autres créations
+          </h2>
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {uncategorized.map((p) => (
               <ProductCard key={p.id} p={p} />

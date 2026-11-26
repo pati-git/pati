@@ -1,0 +1,22 @@
+{
+  "name": "Crochet by Pati — Créations au crochet fait main",
+  "short_name": "Crochet by Pati",
+  "description": "Vêtements, robes, sacs et accessoires au crochet fait main et sur-mesure à Abomey-Calavi, Bénin.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF6F1",
+  "theme_color": "#B87856",
+  "lang": "fr-BJ",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

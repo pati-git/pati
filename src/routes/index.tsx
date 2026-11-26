@@ -6,17 +6,47 @@ import { categoriesQuery, productsQuery } from "@/lib/queries";
 import { ProductCard } from "@/components/ProductCard";
 import { WhatsAppIcon } from "@/components/SiteChrome";
 import { useWhatsApp } from "@/lib/whatsappContext";
-import { ArrowRight, Sparkles } from "lucide-react";
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_OG_IMAGE,
+  HOME_FAQS,
+  SITE_NAME,
+  buildBreadcrumbJsonLd,
+  buildCanonicalUrl,
+  buildFaqJsonLd,
+  serializeJsonLd,
+} from "@/lib/seo";
+import { ArrowRight, ChevronDown, Sparkles } from "lucide-react";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "Crochet by Pati — Créations crochet faites main" },
-      { name: "description", content: "Vêtements, sacs et accessoires en crochet faits main et personnalisables, pour elle et pour lui à Calavi, Bénin." },
-      { property: "og:title", content: "Crochet by Pati" },
-      { property: "og:description", content: "Créations crochet élégantes, faites main avec passion." },
-    ],
-  }),
+  head: () => {
+    const title = `${SITE_NAME} — Robes, sacs & vêtements au crochet fait main à Calavi, Bénin`;
+    const canonical = buildCanonicalUrl("/");
+    return {
+      meta: [
+        { title },
+        { name: "description", content: DEFAULT_DESCRIPTION },
+        { property: "og:url", content: canonical },
+        { property: "og:title", content: title },
+        { property: "og:description", content: DEFAULT_DESCRIPTION },
+        { property: "og:image", content: DEFAULT_OG_IMAGE },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: DEFAULT_DESCRIPTION },
+        { name: "twitter:image", content: DEFAULT_OG_IMAGE },
+      ],
+      links: [{ rel: "canonical", href: canonical }],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: serializeJsonLd(buildBreadcrumbJsonLd([{ name: "Accueil", path: "/" }])),
+        },
+        {
+          type: "application/ld+json",
+          children: serializeJsonLd(buildFaqJsonLd(HOME_FAQS)),
+        },
+      ],
+    };
+  },
   loader: ({ context }) =>
     Promise.all([
       context.queryClient.ensureQueryData(categoriesQuery),
@@ -58,17 +88,18 @@ function Index() {
           <div className="relative my-6 block md:hidden overflow-hidden rounded-2xl shadow-soft">
             <img
               src={hero}
-              alt="Créations en crochet Pati"
+              alt="Robe au crochet fait main jaune et orange signée Crochet by Pati'DAGAN à Calavi, Bénin"
               width={1024}
               height={1024}
               loading="eager"
+              fetchPriority="high"
               decoding="async"
               className="aspect-square w-full object-cover object-center"
             />
           </div>
 
           <p className="mt-5 max-w-md text-sm sm:text-base text-muted-foreground leading-relaxed">
-            Vêtements, sacs et accessoires uniques en crochet d'art, pensés pour elle comme pour lui. Chaque pièce est soigneusement confectionnée à la main et adaptable selon vos envies.
+            Vêtements, sacs et accessoires uniques en crochet d'art, pensés pour elle comme pour lui à Abomey-Calavi et Cotonou. Chaque pièce est soigneusement confectionnée à la main et adaptable selon vos envies.
           </p>
           <div className="mt-6 flex flex-row items-center justify-center sm:justify-start gap-2 sm:gap-3.5 w-full max-w-md">
             <Link
@@ -93,10 +124,11 @@ function Index() {
           <div className="absolute -inset-4 -z-10 rounded-[2rem] bg-accent/40 rotate-2 transition duration-500 hover:rotate-1" />
           <img
             src={hero}
-            alt="Créations en crochet Pati"
+            alt="Robe au crochet fait main jaune et orange signée Crochet by Pati'DAGAN à Calavi, Bénin"
             width={1024}
             height={1024}
             loading="eager"
+            fetchPriority="high"
             decoding="async"
             className="aspect-square w-full rounded-[1.75rem] object-cover shadow-soft"
           />
@@ -104,10 +136,12 @@ function Index() {
       </section>
 
       {/* Explorer par catégorie */}
-      <section className="mx-auto mt-20 sm:mt-24 max-w-6xl px-5">
+      <section aria-labelledby="categories-heading" className="mx-auto mt-20 sm:mt-24 max-w-6xl px-5">
         <div className="text-center">
           <p className="eyebrow">Nos univers créatifs</p>
-          <h2 className="mt-2 text-3xl sm:text-4xl md:text-5xl font-display">Explorer par catégorie</h2>
+          <h2 id="categories-heading" className="mt-2 text-3xl sm:text-4xl md:text-5xl font-display">
+            Explorer par catégorie
+          </h2>
         </div>
         <div className="mt-10 grid grid-cols-2 gap-3.5 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
           {cats.map((c, i) => {
@@ -128,9 +162,12 @@ function Index() {
                 <div className="relative aspect-4/3 sm:aspect-square w-full overflow-hidden bg-muted">
                   <img
                     src={categoryImage}
-                    alt={c.name}
+                    alt={`${c.name} au crochet fait main — Crochet by Pati`}
+                    width={600}
+                    height={600}
                     className="h-full w-full object-cover transition duration-500 group-hover:scale-108"
                     loading="lazy"
+                    decoding="async"
                     onError={(e) => {
                       const target = e.currentTarget;
                       if (!target.src.includes("/images/products/sac.jpg")) {
@@ -170,7 +207,7 @@ function Index() {
                   </p>
                   <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-primary group-hover:translate-x-1 transition duration-200 flex items-center gap-1 mt-auto">
                     <span>Explorer</span>
-                    <span>→</span>
+                    <span aria-hidden="true">→</span>
                   </p>
                 </div>
               </Link>
@@ -181,11 +218,13 @@ function Index() {
 
       {/* Sélection coup de cœur (Pièces à l'honneur) */}
       {displayFeatured.length > 0 && (
-        <section className="mx-auto mt-20 sm:mt-24 max-w-6xl px-5">
+        <section aria-labelledby="featured-heading" className="mx-auto mt-20 sm:mt-24 max-w-6xl px-5">
           <div className="flex items-end justify-between gap-4">
             <div>
               <p className="eyebrow">Sélection coup de cœur</p>
-              <h2 className="mt-2 text-3xl sm:text-4xl md:text-5xl font-display">Pièces à l'honneur</h2>
+              <h2 id="featured-heading" className="mt-2 text-3xl sm:text-4xl md:text-5xl font-display">
+                Pièces à l'honneur
+              </h2>
             </div>
             <Link
               to="/boutique"
@@ -204,14 +243,16 @@ function Index() {
 
       {/* Dernières créations complémentaires */}
       {otherRecentProducts.length > 0 && (
-        <section className="mx-auto mt-20 sm:mt-24 max-w-6xl px-5">
+        <section aria-labelledby="recent-heading" className="mx-auto mt-20 sm:mt-24 max-w-6xl px-5">
           <div className="flex items-end justify-between gap-4">
             <div>
               <div className="flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 text-primary" />
+                <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                 <p className="eyebrow">Nouveautés de l'atelier</p>
               </div>
-              <h2 className="mt-2 text-3xl sm:text-4xl md:text-5xl font-display">Dernières créations</h2>
+              <h2 id="recent-heading" className="mt-2 text-3xl sm:text-4xl md:text-5xl font-display">
+                Dernières créations
+              </h2>
             </div>
             <Link
               to="/boutique"
@@ -228,13 +269,38 @@ function Index() {
         </section>
       )}
 
+      {/* Questions fréquentes (Savoir-faire, commandes & livraison) */}
+      <section aria-labelledby="faq-heading" className="mx-auto mt-20 sm:mt-24 max-w-4xl px-5">
+        <div className="text-center">
+          <p className="eyebrow">Savoir-faire & accompagnement</p>
+          <h2 id="faq-heading" className="mt-2 text-3xl sm:text-4xl md:text-5xl font-display">
+            Questions fréquentes
+          </h2>
+        </div>
+        <div className="mt-8 divide-y divide-border/80 rounded-3xl border border-border/80 bg-card/70 px-5 sm:px-8 shadow-xs">
+          {HOME_FAQS.map((faq, idx) => (
+            <details key={idx} className="group py-4 sm:py-5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left font-display text-lg sm:text-xl font-medium text-foreground transition hover:text-primary">
+                <span>{faq.question}</span>
+                <ChevronDown className="h-4 w-4 shrink-0 text-primary transition-transform duration-300 group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <p className="mt-3 pr-6 text-xs sm:text-sm leading-relaxed text-muted-foreground">
+                {faq.answer}
+              </p>
+            </details>
+          ))}
+        </div>
+      </section>
+
       {/* Appel à l'action commande sur-mesure */}
-      <section className="mx-auto mt-20 sm:mt-24 max-w-4xl px-5 text-center">
+      <section aria-labelledby="custom-cta-heading" className="mx-auto mt-16 sm:mt-20 max-w-4xl px-5 text-center">
         <div className="rounded-3xl border border-border/70 bg-secondary/30 p-8 sm:p-12 shadow-sm">
           <p className="font-script text-3xl sm:text-4xl text-primary">Une idée particulière ?</p>
-          <h2 className="mt-2 text-3xl sm:text-4xl md:text-5xl font-display">Créons ensemble votre pièce unique</h2>
+          <h2 id="custom-cta-heading" className="mt-2 text-3xl sm:text-4xl md:text-5xl font-display">
+            Créons ensemble votre pièce unique
+          </h2>
           <p className="mx-auto mt-4 max-w-xl text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            Couleurs, mensurations, modèles inspirants : partagez vos envies directement avec Pati sur WhatsApp, nous confectionnons sur-mesure votre création idéale.
+            Couleurs, mensurations, modèles inspirants : partagez vos envies directement avec Pati sur WhatsApp, nous confectionnons sur-mesure votre création idéale à Abomey-Calavi.
           </p>
           <button
             type="button"
