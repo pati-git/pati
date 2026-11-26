@@ -7,16 +7,62 @@ const RAW_SITE_URL =
 
 export const SITE_URL = String(RAW_SITE_URL).replace(/\/+$/, "");
 export const SITE_NAME = "Crochet by Pati";
-export const SITE_TAGLINE = "Créations au crochet fait main à Calavi, Bénin";
+export const SITE_TAGLINE = "Tricotage à la main & créations au crochet à Calavi, Bénin";
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/images/og-cover.jpg`;
 export const SITE_LOGO_URL = `${SITE_URL}/logo.jpg`;
 export const THEME_COLOR = "#B87856";
 
 export const DEFAULT_DESCRIPTION =
-  "Découvrez Crochet by Pati (Pati'DAGAN) : robes, vêtements, sacs, accessoires et layette au crochet fait main et sur-mesure à Abomey-Calavi & Cotonou, Bénin. Commande rapide sur WhatsApp.";
+  "Crochet by Pati : tricotage à la main et crochet artisanal au Bénin. Robes, jupes, chemises, tenues femme et homme, chapeaux, bonnets, chaussettes, sacs et habits pour bébés, enfants et adultes.";
 
-export const DEFAULT_KEYWORDS =
-  "crochet fait main Bénin, Crochet by Pati, Pati DAGAN, robe au crochet Calavi, sac au crochet Cotonou, cardigan crochet sur-mesure, vêtements crochet Afrique de l'Ouest, artisanat crochet Bénin, layette bébé crochet, commande personnalisée crochet";
+export const DEFAULT_KEYWORDS = [
+  // Marque & savoir-faire
+  "Crochet by Pati",
+  "Pati DAGAN",
+  "tricotage à la main",
+  "tricot fait main",
+  "crochet fait main",
+  "créations tricotées à la main",
+  "artisanat tricot et crochet",
+  "atelier tricotage Bénin",
+  // Vêtements & tenues femme et homme
+  "vêtements tricotés à la main",
+  "habits fait main crochet",
+  "robe au crochet",
+  "robe tricotée main",
+  "jupe au crochet",
+  "jupe tricotée à la main",
+  "chemise au crochet",
+  "chemise tricotée homme",
+  "tenue de femme au crochet",
+  "tenue d'homme au crochet",
+  "cardigan tricoté main",
+  "ensemble crochet femme et homme",
+  // Accessoires, couvre-chefs, chaussettes & sacs
+  "chapeau au crochet",
+  "chapeau de soleil tricoté",
+  "bonnet tricoté à la main",
+  "bonnet crochet",
+  "chaussettes tricotées à la main",
+  "chaussettes laine et coton fait main",
+  "sac au crochet",
+  "sac cabas artisanal",
+  "sac à main tricoté",
+  // Tous âges : bébés, enfants & adultes
+  "tricot pour bébé",
+  "layette bébé crochet fait main",
+  "chaussons et bonnets bébé",
+  "vêtements crochet pour enfants",
+  "habits tricotés enfants",
+  "vêtements crochet pour adultes",
+  "mode tricot femme homme enfant bébé",
+  // Sur-mesure & ancrage local
+  "commande sur-mesure crochet",
+  "tricotage sur mesure Abomey-Calavi",
+  "boutique crochet Cotonou",
+  "vêtements faits main Bénin",
+  "mode artisanale Afrique de l'Ouest",
+].join(", ");
 
 export interface FaqItem {
   question: string;
@@ -25,27 +71,27 @@ export interface FaqItem {
 
 export const HOME_FAQS: FaqItem[] = [
   {
-    question: "Puis-je commander une création au crochet sur-mesure (taille et couleurs) ?",
+    question: "Quels types de vêtements et créations tricotées à la main proposez-vous ?",
     answer:
-      "Oui, chaque création Crochet by Pati est entièrement personnalisable. Vous pouvez choisir vos coloris, vos mensurations exactes, le type de fil ou même partager un modèle d'inspiration directement avec Pati sur WhatsApp.",
+      "Notre atelier réalise tout type de création au crochet et au tricotage à la main : robes, jupes, chemises, cardigans, ensembles et tenues de femme et d'homme, mais aussi chapeaux, bonnets, chaussettes douces, sacs à main, cabas et layette. Nous confectionnons des habits sur-mesure aussi bien pour les bébés et les enfants que pour les adultes.",
+  },
+  {
+    question: "Puis-je commander un habit tricoté ou une création sur-mesure (taille et couleurs) ?",
+    answer:
+      "Oui, chaque pièce Crochet by Pati est entièrement personnalisable. Qu'il s'agisse d'une robe, d'une chemise, d'une jupe, d'un bonnet, de chaussettes ou d'un sac, vous choisissez vos coloris, vos mensurations (bébé, enfant ou adulte) et le modèle souhaité directement avec Pati sur WhatsApp.",
   },
   {
     question: "Quels sont les délais de confection et de livraison à Calavi et Cotonou ?",
     answer:
-      "Les pièces marquées « Disponible » sont prêtes pour un retrait immédiat ou une livraison rapide à Abomey-Calavi, Cotonou et dans tout le Bénin. Pour les créations faites sur commande ou sur-mesure, comptez généralement entre 3 et 7 jours ouvrés selon la complexité de l'ouvrage.",
+      "Les pièces marquées « Disponible » sont prêtes pour un retrait immédiat ou une livraison rapide à Abomey-Calavi, Cotonou et dans tout le Bénin. Pour les vêtements et accessoires tricotés sur commande ou sur-mesure, comptez généralement entre 3 et 7 jours ouvrés selon la complexité de l'ouvrage.",
   },
   {
-    question: "Comment passer commande sur Crochet by Pati ?",
+    question: "Quels fils et matières utilisez-vous pour les bébés, enfants et adultes ?",
     answer:
-      "Il suffit de cliquer sur la création qui vous plaît puis sur « Commander sur WhatsApp ». Un message prérempli s'ouvre directement avec Pati pour confirmer la disponibilité, vos préférences et les modalités de livraison.",
+      "Nous sélectionnons des fils de coton peigné respirants, des laines douces et des matières hypoallergéniques idéales pour la peau sensible des bébés et des enfants comme pour le confort quotidien des tenues d'adultes (femmes et hommes).",
   },
   {
-    question: "Quels fils et matières sont utilisés pour les vêtements et sacs au crochet ?",
-    answer:
-      "Nous sélectionnons des fils de coton peigné doux, respirants et résistants, ainsi que des laines de qualité adaptées au climat tropical, garantissant confort, tenue durable et finitions soignées.",
-  },
-  {
-    question: "Comment entretenir mes vêtements et accessoires en crochet fait main ?",
+    question: "Comment entretenir mes vêtements, chaussettes et sacs tricotés à la main ?",
     answer:
       "Pour préserver l'éclat des couleurs et la tenue des mailles, privilégiez un lavage délicat à la main à l'eau froide avec un savon doux, sans essorage agressif, suivi d'un séchage à plat à l'ombre.",
   },
@@ -108,7 +154,7 @@ export function buildOrganizationJsonLd(baseUrl = SITE_URL) {
     "@type": ["ClothingStore", "LocalBusiness"],
     "@id": `${cleanBase}/#organization`,
     name: SITE_NAME,
-    alternateName: ["Crochet by Pati'DAGAN", "Pati'DAGAN Crochet"],
+    alternateName: ["Crochet by Pati'DAGAN", "Pati'DAGAN Crochet", "Atelier Tricotage Pati"],
     url: `${cleanBase}/`,
     logo: {
       "@type": "ImageObject",
@@ -142,6 +188,46 @@ export function buildOrganizationJsonLd(baseUrl = SITE_URL) {
       "@type": "Person",
       name: "Patricia Dagan",
       alternateName: "Pati",
+    },
+    knowsAbout: [
+      "Tricotage à la main",
+      "Crochet artisanal fait main",
+      "Robes, jupes et chemises au crochet",
+      "Tenues de femme et d'homme tricotées à la main",
+      "Chapeaux, bonnets et chaussettes faits main",
+      "Sacs et cabas au crochet",
+      "Vêtements et layette pour bébés, enfants et adultes",
+      "Confection artisanale sur-mesure",
+    ],
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: "Catalogue de créations tricotées et crochetées à la main",
+      itemListElement: [
+        {
+          "@type": "OfferCatalog",
+          name: "Vêtements & Tenues Femme et Homme",
+          description:
+            "Robes, jupes, chemises, cardigans, tops et habits élégants tricotés et crochetés à la main pour femme et homme.",
+        },
+        {
+          "@type": "OfferCatalog",
+          name: "Chapeaux, Bonnets & Chaussettes",
+          description:
+            "Chapeaux de soleil, bonnets côtelés, bandeaux et chaussettes confortables tricotés à la main.",
+        },
+        {
+          "@type": "OfferCatalog",
+          name: "Sacs & Cabas Artisanaux",
+          description:
+            "Sacs à main, cabas, pochettes et sacs bandoulière crochetés à la main avec des fils durables.",
+        },
+        {
+          "@type": "OfferCatalog",
+          name: "Bébés, Enfants & Adultes sur-mesure",
+          description:
+            "Layette, chaussons, bonnets, habits et tenues personnalisées au crochet pour bébés, enfants et adultes.",
+        },
+      ],
     },
     contactPoint: {
       "@type": "ContactPoint",
@@ -197,7 +283,7 @@ export function buildProductJsonLd(
   const imageUrl = toAbsoluteSeoImageUrl(product.image_url, product.id, cleanBase);
   const desc =
     product.description?.trim() ||
-    `${product.name} — création artisanale au crochet fait main en coton doux par Crochet by Pati à Abomey-Calavi, Bénin.`;
+    `${product.name} — création artisanale tricotée et crochetée à la main en coton doux par Crochet by Pati à Abomey-Calavi, Bénin.`;
 
   const offer: Record<string, unknown> = {
     "@type": "Offer",
@@ -229,7 +315,7 @@ export function buildProductJsonLd(
     sku: product.id,
     description: desc,
     image: [imageUrl],
-    category: category?.name || "Créations au crochet fait main",
+    category: category?.name || "Tricotage à la main & créations au crochet",
     material: "Coton peigné doux et laine artisanale",
     brand: {
       "@type": "Brand",
@@ -259,11 +345,11 @@ export function buildCollectionJsonLd(
     "@id": `${pageUrl}#collection`,
     url: pageUrl,
     name: category
-      ? `${category.name} au crochet fait main — ${SITE_NAME}`
-      : `Boutique — Toutes nos créations au crochet fait main | ${SITE_NAME}`,
+      ? `${category.name} tricotés et crochetés à la main — ${SITE_NAME}`
+      : `Boutique — Vêtements, robes, jupes, chemises, sacs & accessoires tricotés main | ${SITE_NAME}`,
     description:
       category?.description ||
-      "Découvrez toutes les créations artisanales au crochet fait main de Crochet by Pati : vêtements, sacs, accessoires, layette et sur-mesure.",
+      "Découvrez toutes les créations tricotées et crochetées à la main de Crochet by Pati : robes, jupes, chemises, tenues femme et homme, chapeaux, bonnets, chaussettes, sacs et layette pour bébés, enfants et adultes.",
     inLanguage: "fr-BJ",
     isPartOf: { "@id": `${cleanBase}/#website` },
     mainEntity: {

@@ -80,10 +80,15 @@ export const Route = createFileRoute("/produit/$id")({
         : []),
     ];
 
+    const keywords = p
+      ? `${p.name}, ${category ? `${category.name} au crochet, ${category.name} tricoté main, ` : ""}tricotage à la main, crochet fait main Bénin, vêtements et accessoires faits main pour bébés enfants adultes, ${SITE_NAME}`
+      : `tricotage à la main, crochet fait main, ${SITE_NAME}`;
+
     return {
       meta: [
         { title },
         { name: "description", content: desc },
+        { name: "keywords", content: keywords },
         { property: "og:type", content: "product" },
         { property: "og:url", content: canonical },
         { property: "og:title", content: title },

@@ -8,6 +8,7 @@ import { WhatsAppIcon } from "@/components/SiteChrome";
 import { useWhatsApp } from "@/lib/whatsappContext";
 import {
   DEFAULT_DESCRIPTION,
+  DEFAULT_KEYWORDS,
   DEFAULT_OG_IMAGE,
   HOME_FAQS,
   SITE_NAME,
@@ -20,12 +21,13 @@ import { ArrowRight, ChevronDown, Sparkles } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => {
-    const title = `${SITE_NAME} — Robes, sacs & vêtements au crochet fait main à Calavi, Bénin`;
+    const title = `${SITE_NAME} — Tricotage à la main & créations au crochet au Bénin`;
     const canonical = buildCanonicalUrl("/");
     return {
       meta: [
         { title },
         { name: "description", content: DEFAULT_DESCRIPTION },
+        { name: "keywords", content: DEFAULT_KEYWORDS },
         { property: "og:url", content: canonical },
         { property: "og:title", content: title },
         { property: "og:description", content: DEFAULT_DESCRIPTION },
@@ -99,7 +101,7 @@ function Index() {
           </div>
 
           <p className="mt-5 max-w-md text-sm sm:text-base text-muted-foreground leading-relaxed">
-            Vêtements, sacs et accessoires uniques en crochet d'art, pensés pour elle comme pour lui à Abomey-Calavi et Cotonou. Chaque pièce est soigneusement confectionnée à la main et adaptable selon vos envies.
+            Tricotage à la main et crochet d'art pour bébés, enfants et adultes à Abomey-Calavi et Cotonou : robes, jupes, chemises, tenues femme et homme, sacs, bonnets, chapeaux et chaussettes confectionnés sur-mesure selon vos envies.
           </p>
           <div className="mt-6 flex flex-row items-center justify-center sm:justify-start gap-2 sm:gap-3.5 w-full max-w-md">
             <Link
@@ -268,6 +270,45 @@ function Index() {
           </div>
         </section>
       )}
+
+      {/* Savoir-faire tricotage à la main : toutes les créations pour tous les âges */}
+      <section aria-labelledby="savoir-faire-heading" className="mx-auto mt-20 sm:mt-24 max-w-6xl px-5">
+        <div className="text-center max-w-2xl mx-auto">
+          <p className="eyebrow">L'art du tricotage à la main</p>
+          <h2 id="savoir-faire-heading" className="mt-2 text-3xl sm:text-4xl md:text-5xl font-display">
+            Des créations pensées pour chaque âge et chaque style
+          </h2>
+          <p className="mt-3 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+            De la layette délicate aux tenues élégantes du quotidien, notre atelier maîtrise le tricot et le crochet fait main pour habiller toute la famille.
+          </p>
+        </div>
+
+        <div className="mt-10 grid gap-5 sm:grid-cols-3">
+          <article className="rounded-3xl border border-border/80 bg-card/70 p-6 shadow-xs">
+            <p className="eyebrow">Femme & Homme</p>
+            <h3 className="mt-2 font-display text-2xl text-foreground">Vêtements & habits uniques</h3>
+            <p className="mt-2.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+              Robes élégantes, jupes fluides, chemises ajourées, cardigans et tenues complètes pour femme et homme, tricotés à la main dans un coton doux et respirant.
+            </p>
+          </article>
+
+          <article className="rounded-3xl border border-border/80 bg-card/70 p-6 shadow-xs">
+            <p className="eyebrow">Accessoires & Maroquinerie</p>
+            <h3 className="mt-2 font-display text-2xl text-foreground">Chapeaux, bonnets, chaussettes & sacs</h3>
+            <p className="mt-2.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+              Chapeaux de soleil, bonnets côtelés, chaussettes confortables, sacs à main et grands cabas artisanaux aux finitions soignées et durables.
+            </p>
+          </article>
+
+          <article className="rounded-3xl border border-border/80 bg-card/70 p-6 shadow-xs">
+            <p className="eyebrow">Bébés, Enfants & Adultes</p>
+            <h3 className="mt-2 font-display text-2xl text-foreground">Layette & confections sur-mesure</h3>
+            <p className="mt-2.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+              Chaussons, bonnets et ensembles tout doux pour bébés et enfants, ainsi que des créations adaptées aux mensurations exactes de chaque adulte.
+            </p>
+          </article>
+        </div>
+      </section>
 
       {/* Questions fréquentes (Savoir-faire, commandes & livraison) */}
       <section aria-labelledby="faq-heading" className="mx-auto mt-20 sm:mt-24 max-w-4xl px-5">

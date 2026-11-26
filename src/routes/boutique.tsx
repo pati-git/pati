@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { categoriesQuery, productsQuery } from "@/lib/queries";
 import { ProductCard } from "@/components/ProductCard";
 import {
+  DEFAULT_KEYWORDS,
   DEFAULT_OG_IMAGE,
   SITE_NAME,
   buildBreadcrumbJsonLd,
@@ -40,14 +41,18 @@ export const Route = createFileRoute("/boutique")({
     const displayed = loaderData?.displayedProducts ?? [];
 
     const title = cat
-      ? `${cat.name} au crochet fait main — Boutique ${SITE_NAME}`
-      : `Boutique — Robes, sacs & accessoires au crochet fait main | ${SITE_NAME}`;
+      ? `${cat.name} tricotés et crochetés à la main — Boutique ${SITE_NAME}`
+      : `Boutique — Robes, jupes, chemises, sacs, bonnets & tricot main | ${SITE_NAME}`;
 
     const desc = cat
       ? truncateMeta(
-          `${cat.description || `Découvrez notre collection ${cat.name} au crochet fait main.`} Confection artisanale par Crochet by Pati à Abomey-Calavi & Cotonou, Bénin.`
+          `${cat.description || `Découvrez notre collection ${cat.name} tricotée et crochetée à la main.`} Confection artisanale pour bébés, enfants et adultes à Abomey-Calavi & Cotonou, Bénin.`
         )
-      : "Parcourez toutes nos créations au crochet fait main : robes, cardigans, sacs cabas, accessoires, layette bébé et pièces sur-mesure à Calavi, Bénin.";
+      : "Explorez nos créations tricotées et crochetées à la main : vêtements, habits, robes, jupes, chemises, tenues femme et homme, chapeaux, bonnets, chaussettes, sacs et layette bébé.";
+
+    const keywords = cat
+      ? `${cat.name} crochet fait main, ${cat.name} tricoté à la main, ${DEFAULT_KEYWORDS}`
+      : DEFAULT_KEYWORDS;
 
     const canonical = cat
       ? buildCanonicalUrl(`/boutique?c=${encodeURIComponent(cat.slug)}`)
@@ -67,6 +72,7 @@ export const Route = createFileRoute("/boutique")({
       meta: [
         { title },
         { name: "description", content: desc },
+        { name: "keywords", content: keywords },
         { property: "og:url", content: canonical },
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
@@ -153,7 +159,7 @@ function Boutique() {
         </h1>
         <p className="text-sm text-muted-foreground max-w-2xl mt-1">
           {activeCategory?.description ||
-            "Chaque création est tricotée et crochetée à la main avec amour à Abomey-Calavi, Bénin. Cliquez sur une pièce pour voir ses caractéristiques en détail ou commander directement sur WhatsApp."}
+            "Vêtements, habits, robes, jupes, chemises, tenues femme et homme, chapeaux, bonnets, chaussettes et sacs tricotés et crochetés à la main pour bébés, enfants et adultes. Cliquez sur une pièce pour voir ses détails ou commander sur WhatsApp."}
         </p>
       </div>
 

@@ -109,7 +109,7 @@ export function Footer() {
             <p className="font-display text-xl">Crochet by Pati</p>
             <p className="font-script text-2xl text-primary">Fait main avec passion</p>
             <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
-              Atelier artisanal de créations au crochet pour femme, homme et bébé.
+              Atelier de tricotage à la main et crochet artisanal : robes, jupes, chemises, chapeaux, bonnets, chaussettes, sacs et habits pour bébés, enfants et adultes.
             </p>
           </div>
         </div>
